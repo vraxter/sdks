@@ -1,0 +1,201 @@
+[
+  {
+    "case": "invalid_trust_tier",
+    "expected_error": "trust_tier",
+    "manifest": {
+      "name": "bad-tier",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "untrusted",
+      "input_schema": {"type": "object"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 64,
+        "timeout": 5000000000,
+        "max_disk_bytes": 1048576,
+        "max_files": 8,
+        "max_file_bytes": 262144,
+        "max_stdout_bytes": 65536,
+        "max_stderr_bytes": 16384
+      },
+      "network": {"mode": "none"}
+    }
+  },
+  {
+    "case": "memory_pages_exceeds_wasm32_ceiling",
+    "expected_error": "max_memory_pages",
+    "manifest": {
+      "name": "oom-skill",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "corporate",
+      "input_schema": {"type": "object"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 65537,
+        "timeout": 5000000000,
+        "max_disk_bytes": 1048576,
+        "max_files": 8,
+        "max_file_bytes": 262144,
+        "max_stdout_bytes": 65536,
+        "max_stderr_bytes": 16384
+      },
+      "network": {"mode": "none"}
+    }
+  },
+  {
+    "case": "max_file_bytes_exceeds_max_disk_bytes",
+    "expected_error": "max_file_bytes",
+    "manifest": {
+      "name": "bad-disk",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "corporate",
+      "input_schema": {"type": "object"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 64,
+        "timeout": 5000000000,
+        "max_disk_bytes": 65536,
+        "max_files": 8,
+        "max_file_bytes": 131072,
+        "max_stdout_bytes": 65536,
+        "max_stderr_bytes": 16384
+      },
+      "network": {"mode": "none"}
+    }
+  },
+  {
+    "case": "zero_stdout_limit",
+    "expected_error": "positive",
+    "manifest": {
+      "name": "zero-stdout",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "corporate",
+      "input_schema": {"type": "object"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 64,
+        "timeout": 5000000000,
+        "max_disk_bytes": 1048576,
+        "max_files": 8,
+        "max_file_bytes": 262144,
+        "max_stdout_bytes": 0,
+        "max_stderr_bytes": 16384
+      },
+      "network": {"mode": "none"}
+    }
+  },
+  {
+    "case": "external_schema_ref_forbidden",
+    "expected_error": "$ref",
+    "manifest": {
+      "name": "remote-ref",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "corporate",
+      "input_schema": {"$ref": "https://evil.example/schema.json"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 64,
+        "timeout": 5000000000,
+        "max_disk_bytes": 1048576,
+        "max_files": 8,
+        "max_file_bytes": 262144,
+        "max_stdout_bytes": 65536,
+        "max_stderr_bytes": 16384
+      },
+      "network": {"mode": "none"}
+    }
+  },
+  {
+    "case": "wildcard_domain_forbidden",
+    "expected_error": "wildcard",
+    "manifest": {
+      "name": "wildcard-net",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "corporate",
+      "input_schema": {"type": "object"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 64,
+        "timeout": 5000000000,
+        "max_disk_bytes": 1048576,
+        "max_files": 8,
+        "max_file_bytes": 262144,
+        "max_stdout_bytes": 65536,
+        "max_stderr_bytes": 16384
+      },
+      "network": {
+        "mode": "allowlist",
+        "allowed_domains": ["*.example.com"]
+      }
+    }
+  },
+  {
+    "case": "catch_all_cidr_forbidden",
+    "expected_error": "/0",
+    "manifest": {
+      "name": "cidr-all",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "corporate",
+      "input_schema": {"type": "object"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 64,
+        "timeout": 5000000000,
+        "max_disk_bytes": 1048576,
+        "max_files": 8,
+        "max_file_bytes": 262144,
+        "max_stdout_bytes": 65536,
+        "max_stderr_bytes": 16384
+      },
+      "network": {
+        "mode": "allowlist",
+        "allowed_cidrs": ["0.0.0.0/0"]
+      }
+    }
+  },
+  {
+    "case": "empty_secret_ref_forbidden",
+    "expected_error": "secret_ref",
+    "manifest": {
+      "name": "empty-secret",
+      "version": "1.0.0",
+      "tenant_id": "default",
+      "vertical_id": "vraxter-sentinel",
+      "trust_tier": "corporate",
+      "input_schema": {"type": "object"},
+      "output_schema": {"type": "object"},
+      "limits": {
+        "max_fuel": 1000000,
+        "max_memory_pages": 64,
+        "timeout": 5000000000,
+        "max_disk_bytes": 1048576,
+        "max_files": 8,
+        "max_file_bytes": 262144,
+        "max_stdout_bytes": 65536,
+        "max_stderr_bytes": 16384
+      },
+      "network": {"mode": "none"},
+      "secret_refs": [{"ref": "   "}]
+    }
+  }
+]

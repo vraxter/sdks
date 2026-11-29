@@ -1,0 +1,51 @@
+{
+  "manifest": {
+    "description": "Deterministic conformance vector skill.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "ping": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ping"
+      ],
+      "type": "object"
+    },
+    "limits": {
+      "max_disk_bytes": 524288,
+      "max_file_bytes": 131072,
+      "max_files": 8,
+      "max_fuel": 1000000,
+      "max_memory_pages": 16,
+      "max_stderr_bytes": 8192,
+      "max_stdout_bytes": 32768,
+      "timeout": 5000000000
+    },
+    "name": "conformance-echo",
+    "network": {
+      "mode": "none"
+    },
+    "output_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "pong": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pong"
+      ],
+      "type": "object"
+    },
+    "signature": "7ad6b02964db9be276a361fcf5b68ca0a83dd54a0e433e755ae38de9d4794d1b756b03a76f2a5ea492c4db8ab5ad611a1e06ab6d55b2eaebea04f2004d45b009",
+    "signing_key_id": "sha256:10ba682c8ad13513971e8b56881aab8b",
+    "tenant_id": "default",
+    "trust_tier": "corporate",
+    "version": "1.0.0",
+    "vertical_id": "vraxter-sentinel",
+    "wasm_sha256": "f102fa6a8f62733c23d7c048aade5aadc904ab981eb3a3638b3a68969be37def"
+  },
+  "minimal_wasm_hex": "0061736d0100000001040160000003020100040501700102020503010001070a01065f737461727400000a040102000b"
+}
