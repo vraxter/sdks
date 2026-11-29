@@ -1,0 +1,31 @@
+# Compiled binaries and WASM/package build outputs
+/bin/
+/dist/
+/vxpkg
+*.exe
+*.wasm
+*.vxpkg
+
+# Cryptographic key material (never commit private keys)
+*.key
+*.pem
+*.p12
+author.pub
+
+# Go test coverage and profiling artifacts
+*.out
+*.cov
+*.prof
+*.pprof
+*.test
+coverage.*
+$cov*
+$prof
+
+# Environment, OS, and IDE files
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

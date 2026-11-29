@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Vet, Race Tests, Coverage, WASM Build, E2E vxpkg & Guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+          cache-dependency-path: |
+            go/go.mod
+            cmd/vxpkg/go.sum
+            examples/tls-cert-audit/go.mod
+
+      - name: Vet & Race Tests with Coverage (>= 85%)
+        run: |
+          set -euo pipefail
+          check_cov() {
+            local mod_dir="$1"
+            echo "=== Testing ${mod_dir} ==="
+            (
+              cd "${mod_dir}"
+              CGO_ENABLED=0 go vet ./...
+              go test -race -coverprofile=coverage.out -count=1 ./...
+              go tool cover -func=coverage.out | tail -n 1
+              total=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub("%","",$3); print $3}')
+              awk -v cov="$total" 'BEGIN { if (cov + 0 < 85.0) { printf("ERROR: coverage %.1f%% < 85.0%%\n", cov); exit 1 } }'
+              rm -f coverage.out
+            )
+          }
+          check_cov "go"
+          check_cov "cmd/vxpkg"
+          check_cov "examples/tls-cert-audit"
+
+      - name: Real wasip1/wasm Build & End-to-End vxpkg Pack/Verify/Inspect
+        run: |
+          set -euo pipefail
+          TMPDIR="$(mktemp -d)"
+          trap 'rm -rf "$TMPDIR"' EXIT
+
+          (cd cmd/vxpkg && CGO_ENABLED=0 go build -trimpath -o "$TMPDIR/vxpkg" .)
+          (cd examples/tls-cert-audit && CGO_ENABLED=0 GOOS=wasip1 GOARCH=wasm go build -trimpath -ldflags="-s -w" -o "$TMPDIR/tls-cert-audit.wasm" .)
+
+          "$TMPDIR/vxpkg" keygen --out-priv "$TMPDIR/author.key" --out-pub "$TMPDIR/author.pub"
+          "$TMPDIR/vxpkg" pack \
+            --wasm "$TMPDIR/tls-cert-audit.wasm" \
+            --manifest examples/tls-cert-audit/skill.yaml \
+            --key "$TMPDIR/author.key" \
+            -o "$TMPDIR/tls-cert-audit.vxpkg"
+          "$TMPDIR/vxpkg" verify --bundle "$TMPDIR/tls-cert-audit.vxpkg" --pubkey "$TMPDIR/author.pub"
+          "$TMPDIR/vxpkg" inspect --bundle "$TMPDIR/tls-cert-audit.vxpkg"
+
+      - name: Cross-Compile vxpkg (CGO_ENABLED=0)
+        run: |
+          set -euo pipefail
+          TMPDIR="$(mktemp -d)"
+          trap 'rm -rf "$TMPDIR"' EXIT
+          cd cmd/vxpkg
+          for target in "linux/amd64" "linux/arm64" "darwin/arm64" "windows/amd64"; do
+            os="${target%/*}"
+            arch="${target#*/}"
+            echo "Building vxpkg CGO_ENABLED=0 GOOS=${os} GOARCH=${arch}..."
+            CGO_ENABLED=0 GOOS="${os}" GOARCH="${arch}" go build -o "$TMPDIR/vxpkg-${os}-${arch}" .
+          done
+
+      - name: Architectural Guardrails (<=350 LOC, Zero External Deps in go/)
+        run: |
+          set -euo pipefail
+
+          echo "Checking production .go file line limit (<= 350 lines)..."
+          violated=0
+          while IFS= read -r -d '' file; do
+            lines=$(wc -l < "$file")
+            if [ "$lines" -gt 350 ]; then
+              echo "ERROR: $file has $lines lines (limit: 350)"
+              violated=1
+            fi
+          done < <(find . -type f -name '*.go' ! -name '*_test.go' -print0)
+          if [ "$violated" -ne 0 ]; then
+            exit 1
+          fi
+
+          echo "Checking zero external dependencies in go/go.mod..."
+          if grep -Eq '^\s*require\b' go/go.mod; then
+            echo "ERROR: go/go.mod must have strictly zero external dependencies"
+            exit 1
+          fi
+          (
+            cd go
+            non_std=$(go list -f '{{range .Imports}}{{println .}}{{end}}' ./... | grep '\.' | grep -v '^github\.com/vraxter/sdks/go' || true)
+            if [ -n "$non_std" ]; then
+              echo "ERROR: non-stdlib import found in go/:"
+              echo "$non_std"
+              exit 1
+            fi
+          )

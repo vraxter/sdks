@@ -1,0 +1,128 @@
+name: tls-cert-audit
+version: 1.0.0
+description: Read-only continuous compliance skill auditing TLS protocol versions, certificate expiry, issuer chains, and SAN coverage.
+tenant_id: default
+vertical_id: vraxter-sentinel
+trust_tier: corporate
+limits:
+  max_fuel: 50000000
+  max_memory_pages: 256
+  timeout: 15s
+  max_disk_bytes: 1048576
+  max_files: 16
+  max_file_bytes: 262144
+  max_stdout_bytes: 65536
+  max_stderr_bytes: 16384
+network:
+  mode: allowlist
+  allowed_ports:
+    - 443
+    - 8443
+  max_request_bytes: 65536
+  max_response_bytes: 262144
+  allow_tcp_probe: true
+input_schema:
+  type: object
+  required: [endpoints]
+  properties:
+    endpoints:
+      type: array
+      minItems: 1
+      maxItems: 64
+      items:
+        type: object
+        required: [addr]
+        properties:
+          addr:
+            type: string
+            minLength: 3
+          server_name:
+            type: string
+          min_days_valid:
+            type: integer
+            minimum: 1
+            maximum: 3650
+          require_tls13:
+            type: boolean
+        additionalProperties: false
+    timeout_ms:
+      type: integer
+      minimum: 100
+      maximum: 30000
+    report_format:
+      type: string
+      enum: [json, markdown, both]
+  additionalProperties: false
+output_schema:
+  type: object
+  required: [overall_severity, audited_at, total_endpoints, passed, warned, failed, results, artifacts]
+  properties:
+    overall_severity:
+      type: string
+      enum: [PASS, WARN, FAIL]
+    audited_at:
+      type: string
+    total_endpoints:
+      type: integer
+    passed:
+      type: integer
+    warned:
+      type: integer
+    failed:
+      type: integer
+    results:
+      type: array
+      items:
+        type: object
+        required: [addr, severity, reachable]
+        properties:
+          addr:
+            type: string
+          server_name:
+            type: string
+          severity:
+            type: string
+            enum: [PASS, WARN, FAIL]
+          reachable:
+            type: boolean
+          tls_version:
+            type: string
+          peer_subject:
+            type: string
+          issuer:
+            type: string
+          sans:
+            type: array
+            items:
+              type: string
+          chain_depth:
+            type: integer
+          not_after:
+            type: string
+          days_remaining:
+            type: integer
+          latency_ms:
+            type: integer
+          findings:
+            type: array
+            items:
+              type: string
+    artifacts:
+      type: array
+      items:
+        type: object
+        required: [filename, media_type, sha256, byte_size]
+        properties:
+          filename:
+            type: string
+          media_type:
+            type: string
+          sha256:
+            type: string
+          byte_size:
+            type: integer
+          path:
+            type: string
+          content:
+            type: string
+  additionalProperties: false
