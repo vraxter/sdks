@@ -1,7 +1,7 @@
 # Compiled binaries and WASM/package build outputs
 /bin/
 /dist/
-vxpkg
+/vxpkg
 *.exe
 *.wasm
 *.vxpkg
