@@ -46,6 +46,14 @@ jobs:
           check_cov "cmd/vxpkg"
           check_cov "examples/tls-cert-audit"
 
+      - name: Vulnerability Scan (govulncheck)
+        run: |
+          set -euo pipefail
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          (cd go && govulncheck ./...)
+          (cd cmd/vxpkg && govulncheck ./...)
+          (cd examples/tls-cert-audit && govulncheck ./...)
+
       - name: Real wasip1/wasm Build & End-to-End vxpkg Pack/Verify/Inspect
         run: |
           set -euo pipefail
