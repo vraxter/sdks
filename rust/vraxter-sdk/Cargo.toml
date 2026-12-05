@@ -1,0 +1,10 @@
+[package]
+name = "vraxter-sdk"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Zero-dependency Rust SDK for Vraxter Sovereign Execution Trust Kernel WASI Preview 1 skills"
+
+[lib]
+name = "vraxter_sdk"
+path = "src/lib.rs"

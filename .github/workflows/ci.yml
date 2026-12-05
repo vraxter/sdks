@@ -72,6 +72,25 @@ jobs:
           "$TMPDIR/vxpkg" verify --bundle "$TMPDIR/tls-cert-audit.vxpkg" --pubkey "$TMPDIR/author.pub"
           "$TMPDIR/vxpkg" inspect --bundle "$TMPDIR/tls-cert-audit.vxpkg"
 
+      - name: Rust SDK Unit Tests, wasm32-wasip1 Build & End-to-End vxpkg Verification
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-wasip1
+          (cd rust && cargo test)
+          (cd rust && cargo build --release --target wasm32-wasip1 -p sensor-guard)
+
+          TMPDIR="$(mktemp -d)"
+          trap 'rm -rf "$TMPDIR"' EXIT
+          (cd cmd/vxpkg && CGO_ENABLED=0 go build -trimpath -o "$TMPDIR/vxpkg" .)
+          "$TMPDIR/vxpkg" keygen --out-priv "$TMPDIR/rs.key" --out-pub "$TMPDIR/rs.pub"
+          "$TMPDIR/vxpkg" pack \
+            --wasm rust/target/wasm32-wasip1/release/sensor-guard.wasm \
+            --manifest rust/examples/sensor-guard/skill.yaml \
+            --key "$TMPDIR/rs.key" \
+            -o "$TMPDIR/sensor-guard-rs.vxpkg"
+          "$TMPDIR/vxpkg" verify --bundle "$TMPDIR/sensor-guard-rs.vxpkg" --pubkey "$TMPDIR/rs.pub"
+          "$TMPDIR/vxpkg" inspect --bundle "$TMPDIR/sensor-guard-rs.vxpkg"
+
       - name: Cross-Compile vxpkg (CGO_ENABLED=0)
         run: |
           set -euo pipefail

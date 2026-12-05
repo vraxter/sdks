@@ -29,3 +29,6 @@ $prof
 .idea/
 .DS_Store
 Thumbs.db
+
+rust/target/
+rust/Cargo.lock

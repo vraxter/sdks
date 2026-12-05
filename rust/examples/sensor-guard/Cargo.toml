@@ -1,0 +1,8 @@
+[package]
+name = "sensor-guard"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+vraxter-sdk = { path = "../../vraxter-sdk" }

@@ -1,0 +1,38 @@
+{
+  "name": "sensor-guard-rs",
+  "version": "1.0.0",
+  "description": "Rust WASI Preview 1 telemetry threshold evaluator (P4.4 multi-language ecosystem)",
+  "tenant_id": "default",
+  "vertical_id": "secops",
+  "trust_tier": "corporate",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "sensor_id": { "type": "string" },
+      "reading": { "type": "integer" },
+      "max_safe": { "type": "integer" }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": ["sdk", "sensor_id", "status"]
+  },
+  "limits": {
+    "max_fuel": 50000000,
+    "max_memory_pages": 64,
+    "timeout": "5s",
+    "max_disk_bytes": 65536,
+    "max_files": 4,
+    "max_file_bytes": 16384,
+    "max_stdout_bytes": 8192,
+    "max_stderr_bytes": 4096
+  },
+  "network": {
+    "mode": "none"
+  },
+  "idempotency": {
+    "mutating": false,
+    "idempotent": true,
+    "retry_safe": true
+  }
+}
