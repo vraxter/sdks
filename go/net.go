@@ -54,6 +54,7 @@ type ProbeResult struct {
 	Issuer      string        `json:"issuer,omitempty"`
 	SANs        []string      `json:"sans,omitempty"`
 	ChainDepth  int           `json:"chain_depth,omitempty"`
+	VerifyError string        `json:"verify_error,omitempty"`
 }
 
 // HTTPClient invokes vraxter_host.http_request through netshield and SecretBroker.
