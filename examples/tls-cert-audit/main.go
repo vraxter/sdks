@@ -222,7 +222,9 @@ func evaluateEndpoint(ep EndpointTarget, serverName string, res vraxter.ProbeRes
 		minDays = defaultMinDaysValid
 	}
 	if res.NotAfter == nil {
-		elevate(SeverityWarn, "peer certificate expiration timestamp not reported")
+		if f.VerifyError == "" {
+			elevate(SeverityWarn, "peer certificate expiration timestamp not reported")
+		}
 	} else {
 		exp := res.NotAfter.UTC()
 		f.NotAfter = exp.Format(time.RFC3339)
