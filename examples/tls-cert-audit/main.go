@@ -78,6 +78,7 @@ type EndpointFinding struct {
 	NotAfter      string   `json:"not_after,omitempty"`
 	DaysRemaining int      `json:"days_remaining,omitempty"`
 	LatencyMS     int64    `json:"latency_ms,omitempty"`
+	VerifyError   string   `json:"verify_error,omitempty"`
 	Findings      []string `json:"findings,omitempty"`
 }
 
@@ -174,6 +175,7 @@ func evaluateEndpoint(ep EndpointTarget, serverName string, res vraxter.ProbeRes
 		SANs:        res.SANs,
 		ChainDepth:  res.ChainDepth,
 		LatencyMS:   res.Latency.Milliseconds(),
+		VerifyError: vraxter.RedactString(strings.TrimSpace(res.VerifyError)),
 	}
 	if probeErr != nil || !res.Reachable {
 		f.Severity = SeverityFail
@@ -190,6 +192,10 @@ func evaluateEndpoint(ep EndpointTarget, serverName string, res vraxter.ProbeRes
 		if sev == SeverityFail || (sev == SeverityWarn && f.Severity == SeverityPass) {
 			f.Severity = sev
 		}
+	}
+
+	if f.VerifyError != "" {
+		elevate(SeverityFail, fmt.Sprintf("x509 verification failed: %s", f.VerifyError))
 	}
 
 	// 1. Evaluate negotiated TLS version
