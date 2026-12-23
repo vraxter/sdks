@@ -68,19 +68,33 @@ func runInit(args []string, stdout, stderr io.Writer) error {
 	fs.SetOutput(stderr)
 	name := fs.String("name", "", "skill identifier (e.g. tls-cert-audit)")
 	trust := fs.String("trust", TrustTierCorporate, "trust tier: corporate (or verified) | ephemeral")
+	tenant := fs.String("tenant", "default", "target tenant_id for skill.yaml")
+	vertical := fs.String("vertical", "vraxter-sentinel", "target vertical_id for skill.yaml")
+	lang := fs.String("lang", "go", "skill implementation language (supported: go)")
 	outDir := fs.String("out-dir", ".", "target directory for scaffolded files")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	created, err := InitSkill(*outDir, *name, *trust)
+	opts := InitOptions{
+		OutDir:     *outDir,
+		Name:       *name,
+		TrustFlag:  *trust,
+		TenantID:   *tenant,
+		VerticalID: *vertical,
+		Lang:       *lang,
+	}
+	created, err := InitSkillWithOptions(opts)
 	if err != nil {
 		return err
 	}
 	tier, _ := NormalizeTrustTierFlag(*trust)
 	return writeJSON(stdout, map[string]any{
-		"name":       strings.TrimSpace(*name),
-		"trust_tier": tier,
-		"files":      created,
+		"name":        strings.TrimSpace(*name),
+		"trust_tier":  tier,
+		"tenant_id":   strings.TrimSpace(*tenant),
+		"vertical_id": strings.TrimSpace(*vertical),
+		"lang":        strings.ToLower(strings.TrimSpace(*lang)),
+		"files":       created,
 	})
 }
 
