@@ -7,6 +7,8 @@ import (
 	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
+	"go/parser"
+	"go/token"
 	"math"
 	"os"
 	"path/filepath"
@@ -671,5 +673,68 @@ func TestConformanceValidSignedVector(t *testing.T) {
 	}
 	if _, err := CheckWASM(wasmBytes, doc.Manifest); err != nil {
 		t.Fatalf("CheckWASM failed on golden conformance vector: %v", err)
+	}
+}
+
+func TestInitSkillCanonicalExecutiveSchemaAndFlags(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	skillDir := filepath.Join(dir, "pci-guard")
+
+	var stdout, stderr bytes.Buffer
+	if err := run([]string{
+		"init",
+		"--name", "pci-pan-guard",
+		"--trust", "corporate",
+		"--tenant", "pampapay-prod",
+		"--vertical", "fintech-pci",
+		"--lang", "go",
+		"--out-dir", skillDir,
+	}, &stdout, &stderr); err != nil {
+		t.Fatalf("init with tenant/vertical/lang failed: %v", err)
+	}
+	if !strings.Contains(stdout.String(), `"pampapay-prod"`) || !strings.Contains(stdout.String(), `"fintech-pci"`) {
+		t.Fatalf("expected tenant and vertical in init JSON output: %s", stdout.String())
+	}
+
+	// Verify skill.yaml loads cleanly, carries scoped tenant/vertical, and declares canonical Executive Finding Schema.
+	mf, err := LoadManifestFile(filepath.Join(skillDir, "skill.yaml"))
+	if err != nil {
+		t.Fatalf("LoadManifestFile(scaffolded skill.yaml): %v", err)
+	}
+	if err := ValidateManifest(mf, false); err != nil {
+		t.Fatalf("ValidateManifest(scaffolded skill.yaml): %v", err)
+	}
+	if mf.TenantID != "pampapay-prod" || mf.VerticalID != "fintech-pci" {
+		t.Fatalf("unexpected scoped manifest: tenant=%q vertical=%q", mf.TenantID, mf.VerticalID)
+	}
+	outSchema := string(mf.OutputSchema)
+	for _, field := range []string{"overall_severity", "audited_at", "findings", "control_id", "resource", "redacted_preview", "artifacts"} {
+		if !strings.Contains(outSchema, field) {
+			t.Fatalf("scaffolded output_schema missing canonical field %q: %s", field, outSchema)
+		}
+	}
+
+	// Verify generated main.go parses as valid Go syntax and emits artifacts via ctx.FS().EmitArtifact.
+	mainBytes, err := os.ReadFile(filepath.Join(skillDir, "main.go"))
+	if err != nil {
+		t.Fatalf("read scaffolded main.go: %v", err)
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "main.go", mainBytes, parser.AllErrors); err != nil {
+		t.Fatalf("scaffolded main.go has invalid Go syntax: %v\n%s", err, string(mainBytes))
+	}
+	mainSrc := string(mainBytes)
+	for _, sym := range []string{"OverallSeverity", "AuditedAt", "ControlID", "RedactedPreview", "ctx.FS().EmitArtifact"} {
+		if !strings.Contains(mainSrc, sym) {
+			t.Fatalf("scaffolded main.go missing canonical symbol %q", sym)
+		}
+	}
+
+	// Negative flag validation: unsupported language & invalid tenant_id.
+	if err := run([]string{"init", "--name", "bad-lang", "--lang", "ruby", "--out-dir", filepath.Join(dir, "l")}, &stdout, &stderr); err == nil {
+		t.Fatal("unsupported --lang must fail")
+	}
+	if err := run([]string{"init", "--name", "bad-tenant", "--tenant", "bad|tenant", "--out-dir", filepath.Join(dir, "t")}, &stdout, &stderr); err == nil {
+		t.Fatal("invalid --tenant must fail")
 	}
 }
